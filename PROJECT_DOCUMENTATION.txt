@@ -1,0 +1,595 @@
+PHARMACY MANAGEMENT SYSTEM
+Complete Project Documentation
+================================================================================
+
+PROJECT OVERVIEW
+================================================================================
+A JSP-based pharmacy management web application with complete e-commerce
+functionality including user authentication, shopping cart, and order management.
+
+Tech Stack:
+- Backend: Java Servlets, JSP
+- Database: H2 (file-based)
+- Security: SHA-256 password hashing, Session management with cookies
+- Server: Apache Tomcat 10
+- Build: Maven
+
+
+PROJECT STRUCTURE
+================================================================================
+pharmacy-management/
+|
+|-- pom.xml                           Maven configuration & dependencies
+|
+|-- src/main/
+|   |-- java/com/pharmacy/
+|   |   |-- model/                    Data model classes (6 files)
+|   |   |   |-- User.java            User data model
+|   |   |   |-- Medicine.java        Medicine data model
+|   |   |   |-- CartItem.java        Cart item data model
+|   |   |   |-- Order.java          Order data model
+|   |   |   |-- OrderItem.java      Order item data model
+|   |   |   |-- RememberMeToken.java Remember me token model
+|   |   |
+|   |   |-- dao/                     Data Access Object classes (5 files)
+|   |   |   |-- UserDAO.java        User database operations
+|   |   |   |-- MedicineDAO.java    Medicine database operations
+|   |   |   |-- CartDAO.java       Cart database operations
+|   |   |   |-- OrderDAO.java      Order database operations
+|   |   |   |-- RememberMeDAO.java Remember token database ops
+|   |   |
+|   |   |-- servlet/                 Controller classes (5 files)
+|   |   |   |-- AuthServlet.java    Login/Register/Logout
+|   |   |   |-- MedicineServlet.java Browse/Search/Filter
+|   |   |   |-- CartServlet.java    Cart management
+|   |   |   |-- OrderServlet.java   Checkout/Orders
+|   |   |   |-- AdminServlet.java   Admin panel
+|   |   |
+|   |   |-- util/                    Utility classes (4 files)
+|   |   |   |-- DBConnection.java   Database connection & setup
+|   |   |   |-- PasswordUtil.java   Password hashing
+|   |   |   |-- CookieUtil.java      Cookie management
+|   |   |   |-- SessionUtil.java    Session management
+|   |
+|   |-- resources/
+|   |   |-- schema.sql              SQL schema (reference only)
+|   |
+|   |-- webapp/
+|       |-- css/
+|       |   |-- style.css           Custom CSS styling
+|       |
+|       |-- admin/                   Admin panel pages (5 files)
+|       |   |-- dashboard.jsp       Admin dashboard
+|       |   |-- medicines.jsp       Manage medicines
+|       |   |-- medicine-form.jsp   Add/Edit medicine
+|       |   |-- orders.jsp          Manage orders
+|       |   |-- users.jsp           View users
+|       |
+|       |-- WEB-INF/
+|       |   |-- web.xml             Servlet mappings
+|       |
+|       |-- index.jsp                Homepage
+|       |-- login.jsp                Login page
+|       |-- register.jsp            Registration page
+|       |-- medicines.jsp           Browse medicines
+|       |-- medicine-detail.jsp      Medicine details
+|       |-- cart.jsp               Shopping cart
+|       |-- checkout.jsp            Checkout page
+|       |-- order-confirmation.jsp  Order success
+|       |-- orders.jsp             Order history
+
+
+MODEL CLASSES (DATA OBJECTS)
+================================================================================
+
+User.java
+--------
+Fields: id, username, email, password, role, createdAt
+Purpose: Stores user account information
+Role values: 'customer' or 'admin'
+
+Medicine.java
+-------------
+Fields: id, name, description, price, stock, category, imageUrl,
+        requiresPrescription, manufacturer, createdAt
+Purpose: Stores medicine product information
+
+CartItem.java
+-------------
+Fields: id, userId, medicineId, quantity, createdAt, medicine
+Purpose: Links users to medicines in their shopping cart
+
+Order.java
+----------
+Fields: id, userId, totalAmount, status, shippingAddress, contactNumber,
+        createdAt, items, user
+Purpose: Stores order information
+Status values: 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled'
+
+OrderItem.java
+--------------
+Fields: id, orderId, medicineId, medicineName, quantity, price
+Purpose: Individual item within an order
+
+RememberMeToken.java
+--------------------
+Fields: id, userId, token, expiryDate, createdAt
+Purpose: Persistent login tokens for "Remember Me" feature
+
+
+DAO CLASSES (DATABASE OPERATIONS)
+================================================================================
+
+UserDAO.java
+------------
+Methods:
+  - authenticate(username, password) -> User
+    Authenticates user with username/email and password
+  
+  - register(User) -> boolean
+    Registers new user account
+  
+  - findByUsername(username) -> User
+    Finds user by username
+  
+  - findByEmail(email) -> User
+    Finds user by email
+  
+  - findById(id) -> User
+    Finds user by ID
+  
+  - findAll() -> List<User>
+    Returns all users
+  
+  - updatePassword(userId, newPassword) -> boolean
+    Updates user password
+  
+  - deleteUser(userId) -> boolean
+    Deletes user account
+
+MedicineDAO.java
+----------------
+Methods:
+  - findAll() -> List<Medicine>
+    Returns all medicines
+  
+  - findById(id) -> Medicine
+    Finds medicine by ID
+  
+  - findByCategory(category) -> List<Medicine>
+    Filters medicines by category
+  
+  - search(keyword) -> List<Medicine>
+    Searches medicines by name, description, or category
+  
+  - findAllCategories() -> List<String>
+    Returns all unique categories
+  
+  - addMedicine(Medicine) -> boolean
+    Adds new medicine
+  
+  - updateMedicine(Medicine) -> boolean
+    Updates medicine details
+  
+  - deleteMedicine(id) -> boolean
+    Deletes medicine
+  
+  - reduceStock(medicineId, quantity) -> boolean
+    Reduces medicine stock
+
+CartDAO.java
+-------------
+Methods:
+  - getCartItems(userId) -> List<CartItem>
+    Gets all items in user's cart
+  
+  - addToCart(userId, medicineId, quantity) -> boolean
+    Adds medicine to cart
+  
+  - updateQuantity(userId, medicineId, quantity) -> boolean
+    Updates item quantity
+  
+  - removeFromCart(userId, medicineId) -> boolean
+    Removes item from cart
+  
+  - clearCart(userId) -> boolean
+    Clears entire cart
+  
+  - getCartItemCount(userId) -> int
+    Returns total number of items in cart
+
+OrderDAO.java
+-------------
+Methods:
+  - createOrder(Order, List<OrderItem>) -> int
+    Creates new order and returns order ID
+  
+  - findById(orderId) -> Order
+    Finds order by ID
+  
+  - findByUserId(userId) -> List<Order>
+    Gets all orders for a user
+  
+  - findAll() -> List<Order>
+    Gets all orders (admin)
+  
+  - updateStatus(orderId, status) -> boolean
+    Updates order status
+
+RememberMeDAO.java
+------------------
+Methods:
+  - createToken(userId) -> String
+    Creates remember me token
+  
+  - validateToken(token) -> User
+    Validates token and returns user
+  
+  - deleteToken(token) -> void
+    Removes token
+  
+  - deleteTokenByUserId(userId) -> void
+    Removes all tokens for user
+
+
+SERVLET CLASSES (CONTROLLERS)
+================================================================================
+
+AuthServlet.java (/auth)
+-----------------------
+Handles user authentication
+GET Actions:
+  - logout: Invalidates session and cookies
+POST Actions:
+  - login: Authenticates user, creates session
+  - register: Creates new user account
+
+MedicineServlet.java (/medicines)
+--------------------------------
+Handles medicine browsing and cart operations
+GET Actions:
+  - detail: Shows medicine details
+  - (default): Lists all medicines
+POST Actions:
+  - addToCart: Adds medicine to cart
+  - search: Searches medicines
+  - filter: Filters by category
+
+CartServlet.java (/cart)
+------------------------
+Handles shopping cart operations
+GET: Shows cart contents
+POST Actions:
+  - update: Updates item quantity
+  - remove: Removes item from cart
+  - clear: Clears entire cart
+
+OrderServlet.java (/order)
+--------------------------
+Handles checkout and order management
+GET Actions:
+  - confirmation: Shows order confirmation
+  - list: Shows order history
+  - (default): Shows checkout form
+POST Actions:
+  - checkout: Processes order placement
+
+AdminServlet.java (/admin)
+--------------------------
+Handles admin panel operations
+GET Actions:
+  - dashboard: Shows admin dashboard
+  - medicines: Lists all medicines
+  - orders: Lists all orders
+  - users: Lists all users
+  - editMedicine: Shows edit form
+  - newMedicine: Shows add form
+POST Actions:
+  - addMedicine: Adds new medicine
+  - updateMedicine: Updates medicine
+  - deleteMedicine: Deletes medicine
+  - updateOrderStatus: Updates order status
+
+
+UTILITY CLASSES
+================================================================================
+
+DBConnection.java
+----------------
+Manages H2 database connection
+- Database URL: jdbc:h2:file:./pharmacy_db
+- Creates all tables on first run
+- Inserts sample data (2 users, 10 medicines)
+
+PasswordUtil.java
+-----------------
+Provides password hashing using SHA-256
+- hashPassword(plainPassword) -> hashedPassword
+- checkPassword(plainPassword, hashedPassword) -> boolean
+
+CookieUtil.java
+----------------
+Manages browser cookies
+- SESSION_COOKIE_NAME: "PHARMACY_SESSION" (30 min)
+- REMEMBER_ME_COOKIE_NAME: "PHARMACY_REMEMBER" (7 days)
+- createSessionCookie(response, sessionId)
+- createRememberMeCookie(response, token)
+- getCookieValue(request, name)
+- deleteCookie(response, name)
+
+SessionUtil.java
+----------------
+Manages user session data
+- setUserSession(session, userId, username, role)
+- getUserId(session) -> int
+- getUsername(session) -> String
+- getUserRole(session) -> String
+- isAdmin(session) -> boolean
+- isLoggedIn(session) -> boolean
+
+
+JSP PAGES
+================================================================================
+
+PUBLIC PAGES
+------------
+index.jsp
+  - Homepage with hero section
+  - Features overview
+  - Category links
+  - Navigation to login/register
+
+login.jsp
+  - Login form with username/password
+  - Remember me checkbox
+  - Link to register
+
+register.jsp
+  - Registration form
+  - Username, email, password, confirm password fields
+
+CUSTOMER PAGES
+---------------
+medicines.jsp
+  - Grid display of all medicines
+  - Search bar
+  - Category filter dropdown
+  - Add to cart buttons
+  - View details link
+
+medicine-detail.jsp
+  - Full medicine information
+  - Quantity selector
+  - Add to cart button
+  - Prescription warning
+
+cart.jsp
+  - List of cart items
+  - Quantity update controls
+  - Remove buttons
+  - Order summary
+  - Proceed to checkout button
+
+checkout.jsp
+  - Shipping address textarea
+  - Contact number field
+  - Order summary
+  - Place order button
+
+order-confirmation.jsp
+  - Success message
+  - Order details
+  - Items purchased
+  - View all orders link
+
+orders.jsp
+  - List of customer's orders
+  - Order status badges
+  - Expandable order details
+  - Order date and total
+
+ADMIN PAGES
+-----------
+admin/dashboard.jsp
+  - Total orders count
+  - Total revenue
+  - Recent orders table
+  - Quick action buttons
+
+admin/medicines.jsp
+  - Table of all medicines
+  - Edit/Delete buttons
+  - Add new medicine button
+
+admin/medicine-form.jsp
+  - Add/Edit medicine form
+  - All medicine fields
+  - Save/Cancel buttons
+
+admin/orders.jsp
+  - All customer orders table
+  - Status update dropdowns
+  - Contact and address info
+
+admin/users.jsp
+  - All registered users table
+  - Role badges
+
+
+DATABASE SCHEMA
+================================================================================
+
+users
+------
+id          INT PRIMARY KEY AUTO_INCREMENT
+username    VARCHAR(50) UNIQUE NOT NULL
+email       VARCHAR(100) UNIQUE NOT NULL
+password    VARCHAR(255) NOT NULL
+role        VARCHAR(20) DEFAULT 'customer'
+created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+medicines
+---------
+id                      INT PRIMARY KEY AUTO_INCREMENT
+name                    VARCHAR(100) NOT NULL
+description             VARCHAR(500)
+price                   DECIMAL(10,2) NOT NULL
+stock                    INT DEFAULT 0
+category                VARCHAR(50)
+image_url               VARCHAR(255)
+requires_prescription    BOOLEAN DEFAULT FALSE
+manufacturer           VARCHAR(100)
+created_at              TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+cart
+----
+id              INT PRIMARY KEY AUTO_INCREMENT
+user_id         INT NOT NULL
+medicine_id     INT NOT NULL
+quantity        INT DEFAULT 1
+created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+UNIQUE(user_id, medicine_id)
+
+orders
+------
+id                  INT PRIMARY KEY AUTO_INCREMENT
+user_id             INT NOT NULL
+total_amount        DECIMAL(10,2) NOT NULL
+status              VARCHAR(20) DEFAULT 'pending'
+shipping_address     VARCHAR(500) NOT NULL
+contact_number       VARCHAR(20)
+created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+order_items
+-----------
+id              INT PRIMARY KEY AUTO_INCREMENT
+order_id        INT NOT NULL
+medicine_id     INT NOT NULL
+medicine_name   VARCHAR(100)
+quantity        INT NOT NULL
+price           DECIMAL(10,2) NOT NULL
+
+remember_me_tokens
+------------------
+id              INT PRIMARY KEY AUTO_INCREMENT
+user_id         INT NOT NULL
+token           VARCHAR(255) UNIQUE NOT NULL
+expiry_date     TIMESTAMP NOT NULL
+created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+
+FEATURES
+================================================================================
+
+CUSTOMER FEATURES
+-----------------
+- User registration with validation
+- User login with session management
+- Remember me functionality (7 days)
+- Browse all medicines
+- Search medicines by name/description
+- Filter medicines by category
+- View medicine details
+- Add medicines to cart
+- Update cart item quantities
+- Remove items from cart
+- Clear entire cart
+- Checkout with shipping address
+- Place orders
+- View order confirmation
+- View order history
+- View order details
+
+ADMIN FEATURES
+--------------
+- Admin dashboard with statistics
+- View all orders
+- Update order status (pending/confirmed/shipped/delivered/cancelled)
+- View all medicines
+- Add new medicines
+- Edit existing medicines
+- Delete medicines
+- View all registered users
+
+
+TEST CREDENTIALS
+================================================================================
+
+Admin Account:
+  Username: admin
+  Password: admin123
+
+Customer Account:
+  Username: customer
+  Password: user123
+
+
+ACCESS URL
+================================================================================
+
+Application URL:
+  http://localhost:8080/pharmacy-management-1.0-SNAPSHOT/
+
+Admin Panel:
+  http://localhost:8080/pharmacy-management-1.0-SNAPSHOT/admin
+
+
+BUILD & DEPLOYMENT
+================================================================================
+
+Prerequisites:
+- Java JDK 17+
+- Apache Maven 3.6+
+- Apache Tomcat 10+
+
+Build Commands:
+  mvn clean package
+
+Deploy:
+  Copy target/pharmacy-management-1.0-SNAPSHOT.war to Tomcat webapps folder
+
+Start Tomcat:
+  C:\tomcat\bin\startup.bat (Windows)
+  C:\tomcat/bin/startup.sh (Linux/Mac)
+
+Stop Tomcat:
+  C:\tomcat\bin\shutdown.bat (Windows)
+  C:\tomcat/bin/shutdown.sh (Linux/Mac)
+
+
+COOKIES & SESSIONS
+================================================================================
+
+Session Cookie:
+  Name: PHARMACY_SESSION
+  Max Age: 30 minutes
+  HttpOnly: true
+
+Remember Me Cookie:
+  Name: PHARMACY_REMEMBER
+  Max Age: 7 days
+  HttpOnly: true
+
+
+SECURITY
+================================================================================
+
+- Passwords hashed using SHA-256
+- Session management with cookies
+- Admin-only access control for admin panel
+- User-specific cart and order data
+- Input validation on all forms
+
+
+DATABASE LOCATION
+================================================================================
+
+H2 Database File:
+  ./pharmacy_db.mv.db (in project directory)
+
+Note: Data persists between application restarts.
+
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================
